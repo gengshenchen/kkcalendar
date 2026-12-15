@@ -1,0 +1,79 @@
+name: Build & Release APK
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest --no-daemon
+
+      - name: Build Release APK
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Rename APK for artifact / release
+        run: |
+          TAG_NAME="${GITHUB_REF_NAME}"
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            APK_NAME="KKCalendar-${TAG_NAME}.apk"
+          else
+            APK_NAME="KKCalendar-main-${GITHUB_SHA::7}.apk"
+          fi
+          cp app/build/outputs/apk/release/app-release.apk "${APK_NAME}"
+          echo "APK_NAME=${APK_NAME}" >> "$GITHUB_ENV"
+          ls -lh "${APK_NAME}"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.APK_NAME }}
+          path: ${{ env.APK_NAME }}
+
+      - name: Create GitHub Release on Tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "KK Calendar ${{ github.ref_name }}"
+          generate_release_notes: true
+          body: |
+            ## KK Calendar ${{ github.ref_name }}
+
+            纯净无广告、清秀留白的原生 Android 万年历（约 2.3 MB，0 广告，0 追踪，0 后台保活）。
+
+            ### 本次版本亮点
+            - **莫兰迪 · 鼠尾草**默认视觉（亮色石膏鼠尾草 + 暗夜暮色陶土双模式专属调校），设置页内置 **4 套大师艺术风格**一键切换
+            - **清秀留白排版**：纤细日期数字、柔圆选日、清秀「休/班」微标、空心「宜/忌」圆环与悬浮微点极简底栏
+            - **农历生日 / 纪念日 / 倒数日强提醒**：多选+自定义提前天数、精确时分选择、真正「闹钟强提醒模式」（准点持续响铃/震动 + 锁屏全屏弹窗 + 稍后 10 分钟）
+            - **实用工具箱**：真实工作日间隔与推算（扣除法定休假 + 计入调休补班）、1901–2100 公农历（含闰月）双向互转
+            - **桌面小组件**：`4×4` 可翻月月历与 `4×2` 今日看板（Jetpack Glance，零保活自动刷新）
+            - **三层法定节假日机制**：内置 2024–2027 基准放假表 + 后台静默同步 `holiday-cn` + 任意日期手动微调休/班
+
+            详见 [CHANGELOG.md](https://github.com/gengshenchen/kkcalendar/blob/main/CHANGELOG.md)。
+          files: |
+            ${{ env.APK_NAME }}

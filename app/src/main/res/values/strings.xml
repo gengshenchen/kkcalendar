@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KK Calendar</string>
+    <string name="widget_month_label">KK 月历 (4×4)</string>
+    <string name="widget_month_desc">纯净桌面月历，支持农历、节气、休/班角标与快捷翻月</string>
+    <string name="widget_today_label">KK 今日看板 (4×2)</string>
+    <string name="widget_today_desc">今日公农历、本周条、下个假期与生日倒计时</string>
+</resources>
