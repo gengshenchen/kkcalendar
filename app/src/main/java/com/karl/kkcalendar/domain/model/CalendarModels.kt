@@ -158,20 +158,11 @@ enum class ThemeMode {
     SYSTEM, LIGHT, DARK
 }
 
-enum class AccentPreset(val displayName: String) {
-    MORANDI("莫兰迪 · 鼠尾草"),
-    WU_GUANZHONG("吴冠中 · 水墨朱砂"),
-    SONG_RUYAO("宋画 · 汝窑天青"),
-    KENYA_HARA("原研哉 · 素白极简"),
-    DYNAMIC("跟随系统")
-}
-
 @Immutable
 data class UserPreferences(
     val startMonday: Boolean = true,
     val showWeekNumbers: Boolean = false,
     val showAlmanac: Boolean = true,
     val autoSyncHolidays: Boolean = true,
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val accentPreset: AccentPreset = AccentPreset.MORANDI
+    val themeMode: ThemeMode = ThemeMode.SYSTEM
 )

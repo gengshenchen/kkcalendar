@@ -9,7 +9,6 @@ import com.karl.kkcalendar.data.local.CustomHolidayOverrideEntity
 import com.karl.kkcalendar.data.sync.HolidaySyncWorker
 import com.karl.kkcalendar.domain.engine.TymeCalendarEngine
 import com.karl.kkcalendar.domain.holiday.HolidayAnalytics
-import com.karl.kkcalendar.domain.model.AccentPreset
 import com.karl.kkcalendar.domain.model.AlmanacDetailModel
 import com.karl.kkcalendar.domain.model.DayDetailModel
 import com.karl.kkcalendar.domain.model.HolidayDayInfo
@@ -326,13 +325,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch { prefsStore.setThemeMode(mode) }
-    }
-
-    fun setAccentPreset(preset: AccentPreset) {
-        viewModelScope.launch {
-            prefsStore.setAccentPreset(preset)
-            WidgetUpdater.refreshAll(app)
-        }
     }
 
     private fun clampDate(date: LocalDate): LocalDate {

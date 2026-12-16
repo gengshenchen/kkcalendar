@@ -97,8 +97,7 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             KkCalendarTheme(
-                themeMode = prefs.themeMode,
-                accentPreset = prefs.accentPreset
+                themeMode = prefs.themeMode
             ) {
                 KkCalendarRoot(viewModel = viewModel)
             }

@@ -108,14 +108,14 @@ private fun TodayDashboardContent(
     firstDow: DayOfWeek,
     showAlmanac: Boolean
 ) {
-    val bg = ColorProvider(day = Color(0xFFF5F1EB), night = Color(0xFF171513))
-    val cardBg = ColorProvider(day = Color(0xFFFBF9F5), night = Color(0xFF201D1A))
-    val textPrimary = ColorProvider(day = Color(0xFF3A3531), night = Color(0xFFEDE7DF))
-    val textSecondary = ColorProvider(day = Color(0xFF958D84), night = Color(0xFF8D857C))
-    val accentRed = ColorProvider(day = Color(0xFFB57367), night = Color(0xFFCF8D81))
-    val accentGreen = ColorProvider(day = Color(0xFF6D8276), night = Color(0xFF93AE9E))
-    val todayBg = ColorProvider(day = Color(0x286D8276), night = Color(0x3393AE9E))
-    val onToday = ColorProvider(day = Color(0xFF4F665A), night = Color(0xFFB5CFC0))
+    val bg = ColorProvider(day = Color(0xFFFAFAFA), night = Color(0xFF1B1B1A))
+    val cardBg = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF272725))
+    val textPrimary = ColorProvider(day = Color(0xFF1B1B1B), night = Color(0xFFF5F5F0))
+    val textSecondary = ColorProvider(day = Color(0xFF5F5F5A), night = Color(0xFFC2C2BC))
+    val accentRed = ColorProvider(day = Color(0xFFB84A3E), night = Color(0xFFEA7F72))
+    val accentGreen = ColorProvider(day = Color(0xFF476B5E), night = Color(0xFF94BAAB))
+    val todayBg = ColorProvider(day = Color(0x1EB84A3E), night = Color(0x30EA7F72))
+    val onToday = ColorProvider(day = Color(0xFFB84A3E), night = Color(0xFFFBE0DC))
 
     val openTodayIntent = Intent(context, MainActivity::class.java).apply {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP

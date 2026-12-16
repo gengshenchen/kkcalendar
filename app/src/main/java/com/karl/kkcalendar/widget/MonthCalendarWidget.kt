@@ -128,16 +128,16 @@ private fun MonthWidgetContent(
     monthOffset: Int,
     firstDow: DayOfWeek
 ) {
-    val bg = ColorProvider(day = Color(0xFFF5F1EB), night = Color(0xFF171513))
-    val textPrimary = ColorProvider(day = Color(0xFF3A3531), night = Color(0xFFEDE7DF))
-    val textSecondary = ColorProvider(day = Color(0xFF958D84), night = Color(0xFF8D857C))
-    val textMuted = ColorProvider(day = Color(0xFFC8C1B8), night = Color(0xFF4F4A44))
-    val accentRed = ColorProvider(day = Color(0xFFB57367), night = Color(0xFFCF8D81))
-    val accentGreen = ColorProvider(day = Color(0xFF6D8276), night = Color(0xFF93AE9E))
-    val pillBg = ColorProvider(day = Color(0xFFEDE8E0), night = Color(0xFF26221E))
-    val todayBg = ColorProvider(day = Color(0x286D8276), night = Color(0x3393AE9E))
-    val onToday = ColorProvider(day = Color(0xFF4F665A), night = Color(0xFFB5CFC0))
-    val workSlate = ColorProvider(day = Color(0xFF7B746C), night = Color(0xFF9B938A))
+    val bg = ColorProvider(day = Color(0xFFFAFAFA), night = Color(0xFF1B1B1A))
+    val textPrimary = ColorProvider(day = Color(0xFF1B1B1B), night = Color(0xFFF5F5F0))
+    val textSecondary = ColorProvider(day = Color(0xFF5F5F5A), night = Color(0xFFC2C2BC))
+    val textMuted = ColorProvider(day = Color(0xFFA6A69F), night = Color(0xFF80807A))
+    val accentRed = ColorProvider(day = Color(0xFFB84A3E), night = Color(0xFFEA7F72))
+    val accentGreen = ColorProvider(day = Color(0xFF476B5E), night = Color(0xFF94BAAB))
+    val pillBg = ColorProvider(day = Color(0xFFF0F0EC), night = Color(0xFF2F2F2C))
+    val todayBg = ColorProvider(day = Color(0x1EB84A3E), night = Color(0x30EA7F72))
+    val onToday = ColorProvider(day = Color(0xFFB84A3E), night = Color(0xFFFBE0DC))
+    val workSlate = ColorProvider(day = Color(0xFF5F5F5A), night = Color(0xFFC2C2BC))
 
     val weekLabels = if (firstDow == DayOfWeek.MONDAY) {
         listOf("一" to false, "二" to false, "三" to false, "四" to false, "五" to false, "六" to true, "日" to true)

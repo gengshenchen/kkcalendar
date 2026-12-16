@@ -6,9 +6,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -21,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -51,14 +48,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.karl.kkcalendar.BuildConfig
-import com.karl.kkcalendar.domain.model.AccentPreset
 import com.karl.kkcalendar.domain.model.HolidayMark
 import com.karl.kkcalendar.domain.model.ThemeMode
 import com.karl.kkcalendar.reminder.ReminderNotificationScheduler
@@ -160,61 +154,23 @@ fun SettingsScreen(
                 )
             }
 
-            // 2. 外观主题
-            SettingsSectionCard(title = "外观与主题") {
+            // 2. 外观模式（默认原研哉 · 素白极简，仅保留深浅切换）
+            SettingsSectionCard(title = "外观") {
                 Text(
-                    text = "深浅模式",
+                    text = "显示模式",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
                         ThemeMode.SYSTEM to "跟随系统",
-                        ThemeMode.LIGHT to "素雅浅色",
-                        ThemeMode.DARK to "墨韵深色"
+                        ThemeMode.LIGHT to "素白浅色",
+                        ThemeMode.DARK to "黑纸暗夜"
                     ).forEach { (mode, label) ->
                         FilterChip(
                             selected = prefs.themeMode == mode,
                             onClick = { viewModel.setThemeMode(mode) },
                             label = { Text(label) }
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = "艺术风格主题（均含亮色与暗夜专属配色）",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    AccentPreset.entries.forEach { preset ->
-                        if (preset == AccentPreset.DYNAMIC && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-                            return@forEach
-                        }
-                        val swatchColor = when (preset) {
-                            AccentPreset.MORANDI -> Color(0xFF6D8276)
-                            AccentPreset.WU_GUANZHONG -> Color(0xFFC2493A)
-                            AccentPreset.SONG_RUYAO -> Color(0xFF557D82)
-                            AccentPreset.KENYA_HARA -> Color(0xFFB84A3E)
-                            AccentPreset.DYNAMIC -> MaterialTheme.colorScheme.primary
-                        }
-                        FilterChip(
-                            selected = prefs.accentPreset == preset,
-                            onClick = { viewModel.setAccentPreset(preset) },
-                            leadingIcon = {
-                                Box(
-                                    modifier = Modifier
-                                        .size(10.dp)
-                                        .clip(CircleShape)
-                                        .background(swatchColor)
-                                )
-                            },
-                            label = { Text(preset.displayName) }
                         )
                     }
                 }

@@ -8,7 +8,6 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.karl.kkcalendar.domain.model.AccentPreset
 import com.karl.kkcalendar.domain.model.ThemeMode
 import com.karl.kkcalendar.domain.model.UserPreferences
 import kotlinx.coroutines.flow.Flow
@@ -25,7 +24,6 @@ class UserPreferencesStore(private val context: Context) {
         val SHOW_ALMANAC = booleanPreferencesKey("show_almanac")
         val AUTO_SYNC_HOLIDAYS = booleanPreferencesKey("auto_sync_holidays")
         val THEME_MODE = stringPreferencesKey("theme_mode")
-        val ACCENT_PRESET = stringPreferencesKey("accent_preset")
         val LAST_SYNC_MILLIS = longPreferencesKey("last_sync_millis")
         val LAST_SYNC_MESSAGE = stringPreferencesKey("last_sync_message")
     }
@@ -38,10 +36,7 @@ class UserPreferencesStore(private val context: Context) {
             autoSyncHolidays = prefs[Keys.AUTO_SYNC_HOLIDAYS] ?: true,
             themeMode = prefs[Keys.THEME_MODE]?.let {
                 runCatching { ThemeMode.valueOf(it) }.getOrNull()
-            } ?: ThemeMode.SYSTEM,
-            accentPreset = prefs[Keys.ACCENT_PRESET]?.let {
-                runCatching { AccentPreset.valueOf(it) }.getOrNull()
-            } ?: AccentPreset.MORANDI
+            } ?: ThemeMode.SYSTEM
         )
     }
 
@@ -71,10 +66,6 @@ class UserPreferencesStore(private val context: Context) {
 
     suspend fun setThemeMode(mode: ThemeMode) {
         context.dataStore.edit { it[Keys.THEME_MODE] = mode.name }
-    }
-
-    suspend fun setAccentPreset(preset: AccentPreset) {
-        context.dataStore.edit { it[Keys.ACCENT_PRESET] = preset.name }
     }
 
     suspend fun recordSyncResult(millis: Long, message: String) {
