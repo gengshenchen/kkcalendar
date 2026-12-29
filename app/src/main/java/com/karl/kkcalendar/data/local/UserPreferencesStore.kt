@@ -24,6 +24,7 @@ class UserPreferencesStore(private val context: Context) {
         val SHOW_ALMANAC = booleanPreferencesKey("show_almanac")
         val AUTO_SYNC_HOLIDAYS = booleanPreferencesKey("auto_sync_holidays")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val LAST_SYNC_MILLIS = longPreferencesKey("last_sync_millis")
         val LAST_SYNC_MESSAGE = stringPreferencesKey("last_sync_message")
     }
@@ -36,7 +37,8 @@ class UserPreferencesStore(private val context: Context) {
             autoSyncHolidays = prefs[Keys.AUTO_SYNC_HOLIDAYS] ?: true,
             themeMode = prefs[Keys.THEME_MODE]?.let {
                 runCatching { ThemeMode.valueOf(it) }.getOrNull()
-            } ?: ThemeMode.SYSTEM
+            } ?: ThemeMode.SYSTEM,
+            dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: true
         )
     }
 
@@ -66,6 +68,10 @@ class UserPreferencesStore(private val context: Context) {
 
     suspend fun setThemeMode(mode: ThemeMode) {
         context.dataStore.edit { it[Keys.THEME_MODE] = mode.name }
+    }
+
+    suspend fun setDynamicColor(value: Boolean) {
+        context.dataStore.edit { it[Keys.DYNAMIC_COLOR] = value }
     }
 
     suspend fun recordSyncResult(millis: Long, message: String) {

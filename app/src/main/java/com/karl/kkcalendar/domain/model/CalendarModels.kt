@@ -164,5 +164,6 @@ data class UserPreferences(
     val showWeekNumbers: Boolean = false,
     val showAlmanac: Boolean = true,
     val autoSyncHolidays: Boolean = true,
-    val themeMode: ThemeMode = ThemeMode.SYSTEM
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val dynamicColor: Boolean = true
 )

@@ -1,15 +1,20 @@
 package com.karl.kkcalendar.ui.theme
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -44,7 +49,7 @@ data class CalendarSemanticColors(
     val useSerifTitle: Boolean
 )
 
-private val KenyaHaraLightScheme = lightColorScheme(
+internal val KenyaHaraLightScheme = lightColorScheme(
     primary = Color(0xFFB84A3E),
     onPrimary = Color.White,
     primaryContainer = Color(0xFFF6EBE9),
@@ -53,6 +58,10 @@ private val KenyaHaraLightScheme = lightColorScheme(
     onSecondary = Color.White,
     secondaryContainer = Color(0xFFE7F0EC),
     onSecondaryContainer = Color(0xFF1D352C),
+    tertiary = Color(0xFF476B5E),
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFE7F0EC),
+    onTertiaryContainer = Color(0xFF1D352C),
     background = Color(0xFFFAFAFA),
     onBackground = Color(0xFF1B1B1B),
     surface = Color(0xFFFFFFFF),
@@ -66,7 +75,7 @@ private val KenyaHaraLightScheme = lightColorScheme(
     onErrorContainer = Color(0xFF69231C)
 )
 
-private val KenyaHaraDarkScheme = darkColorScheme(
+internal val KenyaHaraDarkScheme = darkColorScheme(
     primary = Color(0xFFEA7F72),
     onPrimary = Color(0xFF1A100F),
     primaryContainer = Color(0xFF422623),
@@ -75,6 +84,10 @@ private val KenyaHaraDarkScheme = darkColorScheme(
     onSecondary = Color(0xFF111D18),
     secondaryContainer = Color(0xFF24352E),
     onSecondaryContainer = Color(0xFFD8EDE4),
+    tertiary = Color(0xFF94BAAB),
+    onTertiary = Color(0xFF111D18),
+    tertiaryContainer = Color(0xFF24352E),
+    onTertiaryContainer = Color(0xFFD8EDE4),
     background = Color(0xFF161615),
     onBackground = Color(0xFFF5F5F0),
     surface = Color(0xFF232321),
@@ -200,9 +213,35 @@ private val KenyaHaraTypography = Typography(
     )
 )
 
+private fun dynamicSemanticsFrom(
+    colorScheme: ColorScheme,
+    isDark: Boolean
+): CalendarSemanticColors = CalendarSemanticColors(
+    restBadgeBg = colorScheme.primaryContainer,
+    restBadgeText = colorScheme.primary,
+    workBadgeBg = colorScheme.surfaceVariant,
+    workBadgeText = colorScheme.onSurfaceVariant,
+    festivalText = colorScheme.primary,
+    solarTermText = colorScheme.tertiary,
+    weekendText = colorScheme.primary,
+    mutedDayText = colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+    yiBadgeBg = colorScheme.tertiaryContainer,
+    yiBadgeText = colorScheme.tertiary,
+    jiBadgeBg = colorScheme.primaryContainer,
+    jiBadgeText = colorScheme.primary,
+    cardBorder = colorScheme.outlineVariant,
+    hairline = colorScheme.outlineVariant,
+    navBg = colorScheme.surfaceContainer,
+    todayRing = colorScheme.primary,
+    selectionFill = colorScheme.primaryContainer.copy(alpha = if (isDark) 0.55f else 0.65f),
+    selectionBorder = colorScheme.primary,
+    useSerifTitle = false
+)
+
 @Composable
 fun KkCalendarTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
+    dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val isDark = when (themeMode) {
@@ -211,8 +250,30 @@ fun KkCalendarTheme(
         ThemeMode.DARK -> true
     }
 
-    val colorScheme = if (isDark) KenyaHaraDarkScheme else KenyaHaraLightScheme
-    val semantics = if (isDark) DarkSemantics else LightSemantics
+    val useDynamic = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val colorScheme: ColorScheme
+    val semantics: CalendarSemanticColors
+    if (useDynamic) {
+        val context = LocalContext.current
+        val raw = if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        colorScheme = if (isDark) {
+            raw.copy(
+                background = raw.surface,
+                surface = raw.surfaceContainer,
+                surfaceVariant = raw.surfaceContainerHigh
+            )
+        } else {
+            raw.copy(
+                background = raw.surfaceContainerLow,
+                surface = raw.surfaceContainerLowest,
+                surfaceVariant = raw.surfaceContainerHigh
+            )
+        }
+        semantics = dynamicSemanticsFrom(colorScheme, isDark)
+    } else {
+        colorScheme = if (isDark) KenyaHaraDarkScheme else KenyaHaraLightScheme
+        semantics = if (isDark) DarkSemantics else LightSemantics
+    }
 
     CompositionLocalProvider(LocalCalendarColors provides semantics) {
         MaterialTheme(

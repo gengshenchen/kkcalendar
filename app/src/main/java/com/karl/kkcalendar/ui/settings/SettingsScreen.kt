@@ -174,6 +174,15 @@ fun SettingsScreen(
                         )
                     }
                 }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    HorizontalDivider(color = LocalCalendarColors.current.cardBorder, thickness = 0.6.dp)
+                    SwitchSettingRow(
+                        title = "跟随壁纸配色",
+                        subtitle = "开启后自动提取手机壁纸主色，同步应用与桌面小组件；关闭则恢复原研哉素白配色",
+                        checked = prefs.dynamicColor,
+                        onCheckedChange = { viewModel.setDynamicColor(it) }
+                    )
+                }
             }
 
             // 3. 法定节假日后台同步与手动微调

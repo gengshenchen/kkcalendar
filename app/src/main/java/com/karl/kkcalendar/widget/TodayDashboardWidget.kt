@@ -3,11 +3,11 @@ package com.karl.kkcalendar.widget
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.GlanceTheme
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -15,7 +15,6 @@ import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
-import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
@@ -85,15 +84,17 @@ class TodayDashboardWidget : GlanceAppWidget() {
         }
 
         provideContent {
-            TodayDashboardContent(
-                context = context,
-                detail = dayDetail,
-                nextHoliday = nextHoliday,
-                nearestReminder = nearestReminder,
-                weekCells = weekCells,
-                firstDow = firstDow,
-                showAlmanac = prefs.showAlmanac
-            )
+            CalendarGlanceTheme(useDynamicColor = prefs.dynamicColor) {
+                TodayDashboardContent(
+                    context = context,
+                    detail = dayDetail,
+                    nextHoliday = nextHoliday,
+                    nearestReminder = nearestReminder,
+                    weekCells = weekCells,
+                    firstDow = firstDow,
+                    showAlmanac = prefs.showAlmanac
+                )
+            }
         }
     }
 }
@@ -108,14 +109,15 @@ private fun TodayDashboardContent(
     firstDow: DayOfWeek,
     showAlmanac: Boolean
 ) {
-    val bg = ColorProvider(day = Color(0xFFFAFAFA), night = Color(0xFF1B1B1A))
-    val cardBg = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF272725))
-    val textPrimary = ColorProvider(day = Color(0xFF1B1B1B), night = Color(0xFFF5F5F0))
-    val textSecondary = ColorProvider(day = Color(0xFF5F5F5A), night = Color(0xFFC2C2BC))
-    val accentRed = ColorProvider(day = Color(0xFFB84A3E), night = Color(0xFFEA7F72))
-    val accentGreen = ColorProvider(day = Color(0xFF476B5E), night = Color(0xFF94BAAB))
-    val todayBg = ColorProvider(day = Color(0x1EB84A3E), night = Color(0x30EA7F72))
-    val onToday = ColorProvider(day = Color(0xFFB84A3E), night = Color(0xFFFBE0DC))
+    val bg = GlanceTheme.colors.widgetBackground
+    val cardBg = GlanceTheme.colors.secondaryContainer
+    val onCardPrimary = GlanceTheme.colors.onSecondaryContainer
+    val textPrimary = GlanceTheme.colors.onSurface
+    val textSecondary = GlanceTheme.colors.onSurfaceVariant
+    val accentPrimary = GlanceTheme.colors.primary
+    val accentTertiary = GlanceTheme.colors.tertiary
+    val todayBg = GlanceTheme.colors.primary
+    val onToday = GlanceTheme.colors.onPrimary
 
     val openTodayIntent = Intent(context, MainActivity::class.java).apply {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -146,7 +148,7 @@ private fun TodayDashboardContent(
                     Text(
                         text = detail.date.dayOfMonth.toString(),
                         style = TextStyle(
-                            color = accentRed,
+                            color = accentPrimary,
                             fontSize = 32.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -173,7 +175,7 @@ private fun TodayDashboardContent(
                 }
                 Text(
                     text = subInfo,
-                    style = TextStyle(color = accentGreen, fontSize = 10.sp),
+                    style = TextStyle(color = accentTertiary, fontSize = 10.sp),
                     maxLines = 1
                 )
             }
@@ -200,7 +202,7 @@ private fun TodayDashboardContent(
                     ) {
                         Text(
                             text = label,
-                            style = TextStyle(color = accentRed, fontSize = 11.sp, fontWeight = FontWeight.Bold),
+                            style = TextStyle(color = accentPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold),
                             maxLines = 1
                         )
                         Text(
@@ -223,7 +225,7 @@ private fun TodayDashboardContent(
                     ) {
                         Text(
                             text = "${nearestReminder.reminder.title} · $rDays",
-                            style = TextStyle(color = textPrimary, fontSize = 10.sp, fontWeight = FontWeight.Medium),
+                            style = TextStyle(color = onCardPrimary, fontSize = 10.sp, fontWeight = FontWeight.Medium),
                             maxLines = 1
                         )
                     }
@@ -272,8 +274,8 @@ private fun TodayDashboardContent(
                         style = TextStyle(
                             color = when {
                                 isToday -> onToday
-                                cell.holidayMark == HolidayMark.REST -> accentRed
-                                else -> textPrimary
+                                cell.holidayMark == HolidayMark.REST -> accentPrimary
+                                else -> onCardPrimary
                             },
                             fontSize = 11.sp,
                             fontWeight = if (isToday) FontWeight.Bold else FontWeight.Medium,

@@ -327,6 +327,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { prefsStore.setThemeMode(mode) }
     }
 
+    fun setDynamicColor(enabled: Boolean) {
+        viewModelScope.launch {
+            prefsStore.setDynamicColor(enabled)
+            WidgetUpdater.refreshAll(app)
+        }
+    }
+
     private fun clampDate(date: LocalDate): LocalDate {
         val min = LocalDate.of(TymeCalendarEngine.MIN_YEAR, 1, 1)
         val max = LocalDate.of(TymeCalendarEngine.MAX_YEAR, 12, 31)

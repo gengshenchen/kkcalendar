@@ -3,13 +3,13 @@ package com.karl.kkcalendar.widget
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.GlanceTheme
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
@@ -22,7 +22,6 @@ import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.background
-import androidx.glance.color.ColorProvider
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -111,12 +110,14 @@ class MonthCalendarWidget : GlanceAppWidget() {
                 reminderDates = reminderDates
             )
 
-            MonthWidgetContent(
-                context = context,
-                grid = grid,
-                monthOffset = offset,
-                firstDow = firstDow
-            )
+            CalendarGlanceTheme(useDynamicColor = userPrefs.dynamicColor) {
+                MonthWidgetContent(
+                    context = context,
+                    grid = grid,
+                    monthOffset = offset,
+                    firstDow = firstDow
+                )
+            }
         }
     }
 }
@@ -128,16 +129,17 @@ private fun MonthWidgetContent(
     monthOffset: Int,
     firstDow: DayOfWeek
 ) {
-    val bg = ColorProvider(day = Color(0xFFFAFAFA), night = Color(0xFF1B1B1A))
-    val textPrimary = ColorProvider(day = Color(0xFF1B1B1B), night = Color(0xFFF5F5F0))
-    val textSecondary = ColorProvider(day = Color(0xFF5F5F5A), night = Color(0xFFC2C2BC))
-    val textMuted = ColorProvider(day = Color(0xFFA6A69F), night = Color(0xFF80807A))
-    val accentRed = ColorProvider(day = Color(0xFFB84A3E), night = Color(0xFFEA7F72))
-    val accentGreen = ColorProvider(day = Color(0xFF476B5E), night = Color(0xFF94BAAB))
-    val pillBg = ColorProvider(day = Color(0xFFF0F0EC), night = Color(0xFF2F2F2C))
-    val todayBg = ColorProvider(day = Color(0x1EB84A3E), night = Color(0x30EA7F72))
-    val onToday = ColorProvider(day = Color(0xFFB84A3E), night = Color(0xFFFBE0DC))
-    val workSlate = ColorProvider(day = Color(0xFF5F5F5A), night = Color(0xFFC2C2BC))
+    val bg = GlanceTheme.colors.widgetBackground
+    val textPrimary = GlanceTheme.colors.onSurface
+    val textSecondary = GlanceTheme.colors.onSurfaceVariant
+    val textMuted = GlanceTheme.colors.outline
+    val accentPrimary = GlanceTheme.colors.primary
+    val accentTertiary = GlanceTheme.colors.tertiary
+    val pillBg = GlanceTheme.colors.secondaryContainer
+    val onPill = GlanceTheme.colors.onSecondaryContainer
+    val todayBg = GlanceTheme.colors.primaryContainer
+    val onToday = GlanceTheme.colors.onPrimaryContainer
+    val workSlate = GlanceTheme.colors.onSurfaceVariant
 
     val weekLabels = if (firstDow == DayOfWeek.MONDAY) {
         listOf("一" to false, "二" to false, "三" to false, "四" to false, "五" to false, "六" to true, "日" to true)
@@ -184,7 +186,7 @@ private fun MonthWidgetContent(
                 ) {
                     Text(
                         text = "今",
-                        style = TextStyle(color = accentRed, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        style = TextStyle(color = accentPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     )
                 }
                 Spacer(modifier = GlanceModifier.width(6.dp))
@@ -198,7 +200,7 @@ private fun MonthWidgetContent(
                     .clickable(actionRunCallback<MonthOffsetAction>(actionParametersOf(PARAM_DELTA to -1))),
                 contentAlignment = Alignment.Center
             ) {
-                Text(text = "‹", style = TextStyle(color = textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold))
+                Text(text = "‹", style = TextStyle(color = onPill, fontSize = 13.sp, fontWeight = FontWeight.Bold))
             }
             Spacer(modifier = GlanceModifier.width(6.dp))
             Box(
@@ -209,7 +211,7 @@ private fun MonthWidgetContent(
                     .clickable(actionRunCallback<MonthOffsetAction>(actionParametersOf(PARAM_DELTA to 1))),
                 contentAlignment = Alignment.Center
             ) {
-                Text(text = "›", style = TextStyle(color = textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold))
+                Text(text = "›", style = TextStyle(color = onPill, fontSize = 13.sp, fontWeight = FontWeight.Bold))
             }
         }
 
@@ -222,7 +224,7 @@ private fun MonthWidgetContent(
                 Text(
                     text = label,
                     style = TextStyle(
-                        color = if (isWknd) accentRed else textSecondary,
+                        color = if (isWknd) accentPrimary else textSecondary,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Medium,
                         textAlign = TextAlign.Center
@@ -245,8 +247,8 @@ private fun MonthWidgetContent(
                         textPrimary = textPrimary,
                         textSecondary = textSecondary,
                         textMuted = textMuted,
-                        accentRed = accentRed,
-                        accentGreen = accentGreen,
+                        accentRed = accentPrimary,
+                        accentGreen = accentTertiary,
                         workSlate = workSlate,
                         todayBg = todayBg,
                         onToday = onToday,
