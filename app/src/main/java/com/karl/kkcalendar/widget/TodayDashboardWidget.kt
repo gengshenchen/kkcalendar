@@ -3,6 +3,8 @@ package com.karl.kkcalendar.widget
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -51,40 +53,44 @@ class TodayDashboardWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val app = context.applicationContext as KkCalendarApp
         val today = LocalDate.now()
-        val prefs = app.preferencesStore.getPreferencesOnce()
+        val initialPrefs = app.preferencesStore.getPreferencesOnce()
         val holidays = app.holidayRepository.getEffectiveHolidaysOnce()
         val reminders = app.reminderRepository.getAllOnce()
-        val firstDow = if (prefs.startMonday) DayOfWeek.MONDAY else DayOfWeek.SUNDAY
-
-        val dayDetail = app.calendarEngine.buildDayDetail(
-            date = today,
-            today = today,
-            firstDayOfWeek = firstDow,
-            holidayInfo = holidays[today]
-        )
         val nextHoliday = HolidayAnalytics.findNextHoliday(holidays, today)
         val nearestReminder = reminders
             .map { ReminderCalculator.computeOccurrence(it, today) }
             .filter { it.daysUntil >= 0L }
             .minByOrNull { it.daysUntil }
 
-        val ym = YearMonth.from(today)
-        val shift = (today.dayOfWeek.value - firstDow.value + 7) % 7
-        val weekStart = today.minusDays(shift.toLong())
-        val weekDates = List(7) { weekStart.plusDays(it.toLong()) }
-        val reminderDateSet = ReminderCalculator.findDatesWithReminders(reminders, weekDates)
-        val weekCells = weekDates.map { d ->
-            app.calendarEngine.buildDayCell(
-                date = d,
-                inCurrentMonth = YearMonth.from(d) == ym,
-                today = today,
-                holidayInfo = holidays[d],
-                hasReminder = d in reminderDateSet
-            )
-        }
-
         provideContent {
-            CalendarGlanceTheme(useDynamicColor = prefs.dynamicColor) {
+            val prefs by app.preferencesStore.preferencesFlow.collectAsState(initial = initialPrefs)
+            val firstDow = if (prefs.startMonday) DayOfWeek.MONDAY else DayOfWeek.SUNDAY
+            val dayDetail = app.calendarEngine.buildDayDetail(
+                date = today,
+                today = today,
+                firstDayOfWeek = firstDow,
+                holidayInfo = holidays[today]
+            )
+            val ym = YearMonth.from(today)
+            val shift = (today.dayOfWeek.value - firstDow.value + 7) % 7
+            val weekStart = today.minusDays(shift.toLong())
+            val weekDates = List(7) { weekStart.plusDays(it.toLong()) }
+            val reminderDateSet = ReminderCalculator.findDatesWithReminders(reminders, weekDates)
+            val weekCells = weekDates.map { d ->
+                app.calendarEngine.buildDayCell(
+                    date = d,
+                    inCurrentMonth = YearMonth.from(d) == ym,
+                    today = today,
+                    holidayInfo = holidays[d],
+                    hasReminder = d in reminderDateSet
+                )
+            }
+
+            CalendarGlanceTheme(
+                context = context,
+                useDynamicColor = prefs.dynamicColor,
+                themeMode = prefs.themeMode
+            ) {
                 TodayDashboardContent(
                     context = context,
                     detail = dayDetail,
@@ -207,7 +213,7 @@ private fun TodayDashboardContent(
                         )
                         Text(
                             text = "${hol.startDate.monthValue}/${hol.startDate.dayOfMonth} 休${hol.totalOffDays}天",
-                            style = TextStyle(color = textSecondary, fontSize = 9.sp),
+                            style = TextStyle(color = onCardPrimary, fontSize = 9.sp),
                             maxLines = 1
                         )
                     }
@@ -258,7 +264,7 @@ private fun TodayDashboardContent(
                     Text(
                         text = weekHeaders.getOrElse(idx) { "" },
                         style = TextStyle(
-                            color = if (isToday) onToday else textSecondary,
+                            color = if (isToday) onToday else onCardPrimary,
                             fontSize = 8.sp,
                             textAlign = TextAlign.Center
                         ),

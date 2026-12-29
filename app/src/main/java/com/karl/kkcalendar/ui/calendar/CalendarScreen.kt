@@ -738,8 +738,8 @@ private fun SelectedDayDetailCard(
                         }
                         WhisperTag(
                             text = label,
-                            bg = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
-                            fg = MaterialTheme.colorScheme.primary
+                            bg = calColors.jiBadgeBg,
+                            fg = calColors.jiBadgeText
                         )
                     }
                     detail.holidayInfo?.let { h ->
@@ -756,7 +756,7 @@ private fun SelectedDayDetailCard(
                         WhisperTag(
                             text = fest,
                             bg = calColors.jiBadgeBg,
-                            fg = calColors.festivalText
+                            fg = calColors.jiBadgeText
                         )
                     }
                 }
@@ -897,7 +897,7 @@ private fun DelicateAlmanacCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                HollowBadgeCircle(text = "宜", color = calColors.yiBadgeText)
+                HollowBadgeCircle(text = "宜", color = calColors.yiAccent)
                 Text(
                     text = summary.recommends.take(6).joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium,
@@ -914,7 +914,7 @@ private fun DelicateAlmanacCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                HollowBadgeCircle(text = "忌", color = calColors.jiBadgeText)
+                HollowBadgeCircle(text = "忌", color = calColors.jiAccent)
                 Text(
                     text = summary.avoids.take(6).joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium,

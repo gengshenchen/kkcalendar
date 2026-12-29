@@ -328,12 +328,12 @@ private fun HolidayGroupCard(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(4.dp),
-                            color = calColors.yiBadgeText
+                            color = MaterialTheme.colorScheme.tertiary
                         ) {
                             Text(
                                 text = "拼假",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.surface,
+                                color = MaterialTheme.colorScheme.onTertiary,
                                 modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                             )
                         }

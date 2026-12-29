@@ -3,6 +3,8 @@ package com.karl.kkcalendar.widget
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
@@ -86,12 +88,13 @@ class MonthCalendarWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val app = context.applicationContext as KkCalendarApp
         val today = LocalDate.now()
-        val userPrefs = app.preferencesStore.getPreferencesOnce()
+        val initialPrefs = app.preferencesStore.getPreferencesOnce()
         val holidays = app.holidayRepository.getEffectiveHolidaysOnce()
         val reminders = app.reminderRepository.getAllOnce()
-        val firstDow = if (userPrefs.startMonday) DayOfWeek.MONDAY else DayOfWeek.SUNDAY
 
         provideContent {
+            val userPrefs by app.preferencesStore.preferencesFlow.collectAsState(initial = initialPrefs)
+            val firstDow = if (userPrefs.startMonday) DayOfWeek.MONDAY else DayOfWeek.SUNDAY
             val state = currentState<Preferences>()
             val offset = state[KEY_MONTH_OFFSET] ?: 0
             val targetYm = YearMonth.from(today).plusMonths(offset.toLong())
@@ -110,7 +113,11 @@ class MonthCalendarWidget : GlanceAppWidget() {
                 reminderDates = reminderDates
             )
 
-            CalendarGlanceTheme(useDynamicColor = userPrefs.dynamicColor) {
+            CalendarGlanceTheme(
+                context = context,
+                useDynamicColor = userPrefs.dynamicColor,
+                themeMode = userPrefs.themeMode
+            ) {
                 MonthWidgetContent(
                     context = context,
                     grid = grid,
@@ -179,14 +186,14 @@ private fun MonthWidgetContent(
                 Box(
                     modifier = GlanceModifier
                         .cornerRadius(8.dp)
-                        .background(pillBg)
+                        .background(todayBg)
                         .padding(horizontal = 7.dp, vertical = 3.dp)
                         .clickable(actionRunCallback<MonthOffsetAction>(actionParametersOf(PARAM_DELTA to 0))),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "今",
-                        style = TextStyle(color = accentPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        style = TextStyle(color = onToday, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     )
                 }
                 Spacer(modifier = GlanceModifier.width(6.dp))

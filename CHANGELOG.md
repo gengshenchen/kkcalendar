@@ -2,6 +2,12 @@
 
 All notable changes to **KK Calendar** are documented in this file.
 
+## [1.5.1] - 2026-12-29
+
+### Fixed
+- **修复黄历「宜/忌」文字在跟随壁纸配色下看不清的问题**：动态取色模式下实心标签改为严格配对的 `tertiaryContainer`/`onTertiaryContainer` 与 `primaryContainer`/`onPrimaryContainer`，拆分 `yiAccent` / `jiAccent` 给直接画在底板上的文字和细环使用；同步修正「拼假」、提醒和节日标签配色。
+- **修复桌面小组件不随设置实时变色的问题**：`MonthCalendarWidget` 与 `TodayDashboardWidget` 改为在 `provideContent` 内实时监听 `preferencesFlow`；切换「显示模式（跟随系统 / 浅色 / 暗夜）」时也会立即刷新小组件并同步匹配对应色板，顺手修正小组件内「今」按钮与卡片小字的对比度。
+
 ## [1.5.0] - 2026-12-29
 
 ### Added

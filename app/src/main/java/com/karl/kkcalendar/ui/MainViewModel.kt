@@ -324,7 +324,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setThemeMode(mode: ThemeMode) {
-        viewModelScope.launch { prefsStore.setThemeMode(mode) }
+        viewModelScope.launch {
+            prefsStore.setThemeMode(mode)
+            WidgetUpdater.refreshAll(app)
+        }
     }
 
     fun setDynamicColor(enabled: Boolean) {

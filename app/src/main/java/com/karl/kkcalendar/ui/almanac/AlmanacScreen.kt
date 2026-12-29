@@ -240,13 +240,13 @@ private fun AlmanacYiJiCard(almanac: AlmanacDetailModel) {
                 Box(
                     modifier = Modifier
                         .size(26.dp)
-                        .border(0.9.dp, calColors.yiBadgeText.copy(alpha = 0.85f), CircleShape),
+                        .border(0.9.dp, calColors.yiAccent.copy(alpha = 0.85f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "宜",
                         style = MaterialTheme.typography.labelMedium,
-                        color = calColors.yiBadgeText
+                        color = calColors.yiAccent
                     )
                 }
                 FlowRow(
@@ -270,13 +270,13 @@ private fun AlmanacYiJiCard(almanac: AlmanacDetailModel) {
                 Box(
                     modifier = Modifier
                         .size(26.dp)
-                        .border(0.9.dp, calColors.jiBadgeText.copy(alpha = 0.85f), CircleShape),
+                        .border(0.9.dp, calColors.jiAccent.copy(alpha = 0.85f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "忌",
                         style = MaterialTheme.typography.labelMedium,
-                        color = calColors.jiBadgeText
+                        color = calColors.jiAccent
                     )
                 }
                 FlowRow(
@@ -399,12 +399,12 @@ private fun AlmanacHoursCard(
                 Text(
                     text = "时宜：${currentHour.recommends.joinToString("  ")}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = calColors.yiBadgeText
+                    color = calColors.yiAccent
                 )
                 Text(
                     text = "时忌：${currentHour.avoids.joinToString("  ")}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = calColors.jiBadgeText
+                    color = calColors.jiAccent
                 )
             }
         }
