@@ -27,16 +27,21 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,13 +49,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.karl.kkcalendar.domain.almanac.AlmanacExplainer
+import com.karl.kkcalendar.domain.almanac.AlmanacPlainSummary
+import com.karl.kkcalendar.domain.almanac.AlmanacTermExplanation
 import com.karl.kkcalendar.domain.model.AlmanacDetailModel
 import com.karl.kkcalendar.domain.model.AlmanacHourModel
 import com.karl.kkcalendar.ui.MainViewModel
 import com.karl.kkcalendar.ui.theme.LocalCalendarColors
 import java.time.LocalTime
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AlmanacScreen(
     viewModel: MainViewModel
@@ -69,6 +79,13 @@ fun AlmanacScreen(
         }
     }
     var selectedHourIndex by remember(almanac.date) { mutableIntStateOf(defaultHourIndex) }
+    var usePlainLanguage by rememberSaveable { mutableStateOf(false) }
+    var activeExplanation by remember { mutableStateOf<AlmanacTermExplanation?>(null) }
+    var showReadingGuide by remember { mutableStateOf(false) }
+
+    val plainSummary = remember(almanac) {
+        AlmanacExplainer.buildPlainSummary(almanac)
+    }
 
     Column(
         modifier = Modifier
@@ -84,7 +101,11 @@ fun AlmanacScreen(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             IconButton(onClick = { viewModel.shiftSelectedDate(-1) }) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "前一天", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    contentDescription = "前一天",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -114,7 +135,32 @@ fun AlmanacScreen(
                     )
                 }
                 IconButton(onClick = { viewModel.shiftSelectedDate(1) }) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "后一天", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = "后一天",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                // 仅使用 material-icons-core，手绘 22dp 空心圆问号按钮避免额外依赖
+                IconButton(onClick = { showReadingGuide = true }) {
+                    Box(
+                        modifier = Modifier
+                            .size(22.dp)
+                            .border(
+                                width = 1.2.dp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                shape = CircleShape
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "?",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            lineHeight = 13.sp
+                        )
+                    }
                 }
             }
         }
@@ -132,32 +178,150 @@ fun AlmanacScreen(
                 .padding(horizontal = 18.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // 1. 干支、纳音、值神、冲煞概览卡
-            AlmanacHeaderCard(almanac = almanac)
+            // 0. 顶部白话速览卡
+            AlmanacPlainSummaryCard(
+                summary = plainSummary,
+                onOpenGuide = { showReadingGuide = true }
+            )
 
-            // 2. 完整宜忌卡
-            AlmanacYiJiCard(almanac = almanac)
+            // 1. 干支、纳音、值神、冲煞概览卡（每项均可点击查看白话解释）
+            AlmanacHeaderCard(
+                almanac = almanac,
+                onExplain = { activeExplanation = it }
+            )
+
+            // 2. 完整宜忌卡（支持「传统 / 白话」切换 + 点词条弹窗）
+            AlmanacYiJiCard(
+                almanac = almanac,
+                usePlainLanguage = usePlainLanguage,
+                onTogglePlainLanguage = { usePlainLanguage = it },
+                onClickTerm = { raw -> activeExplanation = AlmanacExplainer.explainTaboo(raw) }
+            )
 
             // 3. 十二时辰吉凶宜忌
             AlmanacHoursCard(
                 hours = almanac.hours,
                 selectedIndex = selectedHourIndex.coerceIn(0, (almanac.hours.size - 1).coerceAtLeast(0)),
-                onSelectHour = { selectedHourIndex = it }
+                usePlainLanguage = usePlainLanguage,
+                onSelectHour = { selectedHourIndex = it },
+                onExplain = { activeExplanation = it }
             )
 
             // 4. 吉神方位（喜神/财神/福神/阳贵/阴贵）
-            AlmanacDirectionsCard(almanac = almanac)
+            AlmanacDirectionsCard(
+                almanac = almanac,
+                onExplain = { activeExplanation = it }
+            )
 
             // 5. 神煞、彭祖百忌与胎神
-            AlmanacGodsAndPengZuCard(almanac = almanac)
+            AlmanacGodsAndPengZuCard(
+                almanac = almanac,
+                onExplain = { activeExplanation = it }
+            )
 
             Spacer(modifier = Modifier.height(8.dp))
+        }
+    }
+
+    activeExplanation?.let { explanation ->
+        TermExplanationSheet(
+            explanation = explanation,
+            onDismiss = { activeExplanation = null }
+        )
+    }
+
+    if (showReadingGuide) {
+        AlmanacReadingGuideSheet(
+            onDismiss = { showReadingGuide = false }
+        )
+    }
+}
+
+@Composable
+private fun AlmanacPlainSummaryCard(
+    summary: AlmanacPlainSummary,
+    onOpenGuide: () -> Unit
+) {
+    val calColors = LocalCalendarColors.current
+
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(0.8.dp, calColors.cardBorder),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = if (summary.isPositive) calColors.yiBadgeBg else calColors.jiBadgeBg
+                ) {
+                    Text(
+                        text = summary.moodBadge,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (summary.isPositive) calColors.yiBadgeText else calColors.jiBadgeText,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
+                Text(
+                    text = summary.headline,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                summary.points.forEach { point ->
+                    Text(
+                        text = point,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        lineHeight = 19.sp
+                    )
+                }
+            }
+
+            HorizontalDivider(color = calColors.hairline, thickness = 0.5.dp)
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "点任意词条看白话解释",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = "怎么看黄历 ›",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable { onOpenGuide() }
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun AlmanacHeaderCard(almanac: AlmanacDetailModel) {
+private fun AlmanacHeaderCard(
+    almanac: AlmanacDetailModel,
+    onExplain: (AlmanacTermExplanation) -> Unit
+) {
     val calColors = LocalCalendarColors.current
     val isLuckyDay = almanac.twelveStarLuck == "吉"
 
@@ -179,11 +343,23 @@ private fun AlmanacHeaderCard(almanac: AlmanacDetailModel) {
                 Text(
                     text = "${almanac.ganZhiYear} · ${almanac.ganZhiMonth} · ${almanac.ganZhiDay}",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = if (isLuckyDay) calColors.yiBadgeBg else calColors.jiBadgeBg
+                    color = if (isLuckyDay) calColors.yiBadgeBg else calColors.jiBadgeBg,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable {
+                            onExplain(
+                                AlmanacExplainer.explainTwelveStar(
+                                    almanac.twelveStar,
+                                    almanac.twelveStarEcliptic,
+                                    almanac.twelveStarLuck
+                                )
+                            )
+                        }
                 ) {
                     Text(
                         text = "${almanac.twelveStar} · ${almanac.twelveStarEcliptic}${almanac.twelveStarLuck}",
@@ -199,19 +375,44 @@ private fun AlmanacHeaderCard(almanac: AlmanacDetailModel) {
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                KeyValueMini(label = "建除", value = almanac.duty, modifier = Modifier.weight(1f))
-                KeyValueMini(label = "纳音", value = almanac.dayNaYin, modifier = Modifier.weight(1f))
-                KeyValueMini(label = "冲煞", value = almanac.clashSummary, modifier = Modifier.weight(1.2f))
+                KeyValueMini(
+                    label = "建除",
+                    value = almanac.duty,
+                    onClick = { onExplain(AlmanacExplainer.explainDuty(almanac.duty)) },
+                    modifier = Modifier.weight(1f)
+                )
+                KeyValueMini(
+                    label = "纳音",
+                    value = almanac.dayNaYin,
+                    onClick = { onExplain(AlmanacExplainer.explainNaYin(almanac.dayNaYin)) },
+                    modifier = Modifier.weight(1f)
+                )
+                KeyValueMini(
+                    label = "冲煞",
+                    value = almanac.clashSummary,
+                    onClick = { onExplain(AlmanacExplainer.explainClash(almanac.clashSummary)) },
+                    modifier = Modifier.weight(1.2f)
+                )
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                KeyValueMini(label = "星宿", value = almanac.twentyEightStar, modifier = Modifier.weight(1.4f))
-                KeyValueMini(label = "月相", value = almanac.moonPhase, modifier = Modifier.weight(1f))
+                KeyValueMini(
+                    label = "星宿",
+                    value = almanac.twentyEightStar,
+                    onClick = { onExplain(AlmanacExplainer.explainTwentyEightStar(almanac.twentyEightStar)) },
+                    modifier = Modifier.weight(1.4f)
+                )
+                KeyValueMini(
+                    label = "月相",
+                    value = almanac.moonPhase,
+                    onClick = { onExplain(AlmanacExplainer.explainMoonPhase(almanac.moonPhase)) },
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }
@@ -219,7 +420,12 @@ private fun AlmanacHeaderCard(almanac: AlmanacDetailModel) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AlmanacYiJiCard(almanac: AlmanacDetailModel) {
+private fun AlmanacYiJiCard(
+    almanac: AlmanacDetailModel,
+    usePlainLanguage: Boolean,
+    onTogglePlainLanguage: (Boolean) -> Unit,
+    onClickTerm: (String) -> Unit
+) {
     val calColors = LocalCalendarColors.current
 
     Surface(
@@ -232,6 +438,23 @@ private fun AlmanacYiJiCard(almanac: AlmanacDetailModel) {
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "今日宜忌",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                PlainModeToggle(
+                    usePlainLanguage = usePlainLanguage,
+                    onToggle = onTogglePlainLanguage
+                )
+            }
+
             // 宜：清秀空心细环
             Row(
                 verticalAlignment = Alignment.Top,
@@ -254,8 +477,14 @@ private fun AlmanacYiJiCard(almanac: AlmanacDetailModel) {
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    almanac.recommends.forEach { item ->
-                        TagPill(text = item, bg = calColors.yiBadgeBg, fg = calColors.yiBadgeText)
+                    almanac.recommends.forEach { rawItem ->
+                        val display = if (usePlainLanguage) AlmanacExplainer.plainLabelForTaboo(rawItem) else rawItem
+                        TagPill(
+                            text = display,
+                            bg = calColors.yiBadgeBg,
+                            fg = calColors.yiBadgeText,
+                            onClick = { onClickTerm(rawItem) }
+                        )
                     }
                 }
             }
@@ -284,8 +513,14 @@ private fun AlmanacYiJiCard(almanac: AlmanacDetailModel) {
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    almanac.avoids.forEach { item ->
-                        TagPill(text = item, bg = calColors.jiBadgeBg, fg = calColors.jiBadgeText)
+                    almanac.avoids.forEach { rawItem ->
+                        val display = if (usePlainLanguage) AlmanacExplainer.plainLabelForTaboo(rawItem) else rawItem
+                        TagPill(
+                            text = display,
+                            bg = calColors.jiBadgeBg,
+                            fg = calColors.jiBadgeText,
+                            onClick = { onClickTerm(rawItem) }
+                        )
                     }
                 }
             }
@@ -294,10 +529,69 @@ private fun AlmanacYiJiCard(almanac: AlmanacDetailModel) {
 }
 
 @Composable
+private fun PlainModeToggle(
+    usePlainLanguage: Boolean,
+    onToggle: (Boolean) -> Unit
+) {
+    val calColors = LocalCalendarColors.current
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+        border = BorderStroke(0.6.dp, calColors.cardBorder)
+    ) {
+        Row(
+            modifier = Modifier.padding(2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ToggleSegment(
+                label = "传统",
+                selected = !usePlainLanguage,
+                onClick = { onToggle(false) }
+            )
+            ToggleSegment(
+                label = "白话",
+                selected = usePlainLanguage,
+                onClick = { onToggle(true) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ToggleSegment(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable { onClick() }
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) {
+                MaterialTheme.colorScheme.onSecondaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
 private fun AlmanacHoursCard(
     hours: List<AlmanacHourModel>,
     selectedIndex: Int,
-    onSelectHour: (Int) -> Unit
+    usePlainLanguage: Boolean,
+    onSelectHour: (Int) -> Unit,
+    onExplain: (AlmanacTermExplanation) -> Unit
 ) {
     val calColors = LocalCalendarColors.current
     val currentHour = hours.getOrNull(selectedIndex) ?: return
@@ -322,7 +616,8 @@ private fun AlmanacHoursCard(
                 Text(
                     text = "时辰吉凶",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = "${currentHour.ganZhi} · ${currentHour.branchName}（${currentHour.timeRange}）",
@@ -360,12 +655,21 @@ private fun AlmanacHoursCard(
                             Text(
                                 text = hour.branchName,
                                 style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                }
                             )
                             Text(
                                 text = hour.ganZhi,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
                             )
                             Surface(
                                 shape = RoundedCornerShape(4.dp),
@@ -384,7 +688,7 @@ private fun AlmanacHoursCard(
                 }
             }
 
-            // 当前选中时辰详情
+            // 当前选中时辰详情（值神与时宜/时忌均可点击）
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -394,17 +698,70 @@ private fun AlmanacHoursCard(
                 Text(
                     text = "值神：${currentHour.twelveStar}（${if (currentHour.isAuspicious) "黄道吉时" else "黑道凶时"}）",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable {
+                            onExplain(
+                                AlmanacExplainer.explainTwelveStar(
+                                    currentHour.twelveStar,
+                                    if (currentHour.isAuspicious) "黄道" else "黑道",
+                                    if (currentHour.isAuspicious) "吉" else "凶"
+                                )
+                            )
+                        }
+                        .padding(vertical = 2.dp)
                 )
-                Text(
-                    text = "时宜：${currentHour.recommends.joinToString("  ")}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = calColors.yiAccent
+                HourTabooRow(
+                    prefix = "时宜：",
+                    items = currentHour.recommends,
+                    accent = calColors.yiAccent,
+                    usePlainLanguage = usePlainLanguage,
+                    onClickTerm = { onExplain(AlmanacExplainer.explainTaboo(it)) }
                 )
+                HourTabooRow(
+                    prefix = "时忌：",
+                    items = currentHour.avoids,
+                    accent = calColors.jiAccent,
+                    usePlainLanguage = usePlainLanguage,
+                    onClickTerm = { onExplain(AlmanacExplainer.explainTaboo(it)) }
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HourTabooRow(
+    prefix: String,
+    items: List<String>,
+    accent: Color,
+    usePlainLanguage: Boolean,
+    onClickTerm: (String) -> Unit
+) {
+    Row(verticalAlignment = Alignment.Top) {
+        Text(
+            text = prefix,
+            style = MaterialTheme.typography.bodySmall,
+            color = accent,
+            modifier = Modifier.padding(top = 1.dp)
+        )
+        FlowRow(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            items.forEach { rawItem ->
+                val display = if (usePlainLanguage) AlmanacExplainer.plainLabelForTaboo(rawItem) else rawItem
                 Text(
-                    text = "时忌：${currentHour.avoids.joinToString("  ")}",
+                    text = display,
                     style = MaterialTheme.typography.bodySmall,
-                    color = calColors.jiAccent
+                    color = accent,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .clickable { onClickTerm(rawItem) }
+                        .padding(horizontal = 2.dp, vertical = 1.dp)
                 )
             }
         }
@@ -412,7 +769,10 @@ private fun AlmanacHoursCard(
 }
 
 @Composable
-private fun AlmanacDirectionsCard(almanac: AlmanacDetailModel) {
+private fun AlmanacDirectionsCard(
+    almanac: AlmanacDetailModel,
+    onExplain: (AlmanacTermExplanation) -> Unit
+) {
     val calColors = LocalCalendarColors.current
     val items = listOf(
         "喜神" to almanac.joyDirection,
@@ -435,7 +795,8 @@ private fun AlmanacDirectionsCard(almanac: AlmanacDetailModel) {
             Text(
                 text = "吉神方位",
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -444,7 +805,11 @@ private fun AlmanacDirectionsCard(almanac: AlmanacDetailModel) {
                 items.forEach { (title, dir) ->
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { onExplain(AlmanacExplainer.explainDirection(title, dir)) }
+                            .padding(vertical = 4.dp)
                     ) {
                         Text(
                             text = title,
@@ -466,7 +831,10 @@ private fun AlmanacDirectionsCard(almanac: AlmanacDetailModel) {
 }
 
 @Composable
-private fun AlmanacGodsAndPengZuCard(almanac: AlmanacDetailModel) {
+private fun AlmanacGodsAndPengZuCard(
+    almanac: AlmanacDetailModel,
+    onExplain: (AlmanacTermExplanation) -> Unit
+) {
     val calColors = LocalCalendarColors.current
 
     Surface(
@@ -477,20 +845,46 @@ private fun AlmanacGodsAndPengZuCard(almanac: AlmanacDetailModel) {
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            DetailLine(label = "彭祖百忌", value = almanac.pengZu)
-            DetailLine(label = "胎神占方", value = almanac.fetusPosition)
+            DetailLine(
+                label = "彭祖百忌",
+                value = almanac.pengZu,
+                onClick = { onExplain(AlmanacExplainer.explainPengZu(almanac.pengZu)) }
+            )
+            DetailLine(
+                label = "胎神占方",
+                value = almanac.fetusPosition,
+                onClick = { onExplain(AlmanacExplainer.explainFetusPosition(almanac.fetusPosition)) }
+            )
             HorizontalDivider(color = calColors.cardBorder, thickness = 0.6.dp)
-            DetailLine(label = "吉神宜趋", value = almanac.auspiciousGods.joinToString("  "))
-            DetailLine(label = "凶煞宜忌", value = almanac.inauspiciousGods.joinToString("  "))
+            DetailLine(
+                label = "吉神宜趋",
+                value = almanac.auspiciousGods.joinToString("  "),
+                onClick = { onExplain(AlmanacExplainer.explainGods(true, almanac.auspiciousGods)) }
+            )
+            DetailLine(
+                label = "凶煞宜忌",
+                value = almanac.inauspiciousGods.joinToString("  "),
+                onClick = { onExplain(AlmanacExplainer.explainGods(false, almanac.inauspiciousGods)) }
+            )
         }
     }
 }
 
 @Composable
-private fun KeyValueMini(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier = modifier) {
+private fun KeyValueMini(
+    label: String,
+    value: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 4.dp, vertical = 3.dp)
+    ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
@@ -507,9 +901,17 @@ private fun KeyValueMini(label: String, value: String, modifier: Modifier = Modi
 }
 
 @Composable
-private fun DetailLine(label: String, value: String) {
+private fun DetailLine(
+    label: String,
+    value: String,
+    onClick: () -> Unit
+) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable { onClick() }
+            .padding(vertical = 3.dp, horizontal = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
@@ -528,10 +930,18 @@ private fun DetailLine(label: String, value: String) {
 }
 
 @Composable
-private fun TagPill(text: String, bg: Color, fg: Color) {
+private fun TagPill(
+    text: String,
+    bg: Color,
+    fg: Color,
+    onClick: () -> Unit
+) {
     Surface(
         shape = RoundedCornerShape(6.dp),
-        color = bg
+        color = bg,
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .clickable { onClick() }
     ) {
         Text(
             text = text,
@@ -539,5 +949,185 @@ private fun TagPill(text: String, bg: Color, fg: Color) {
             color = fg,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TermExplanationSheet(
+    explanation: AlmanacTermExplanation,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer
+            ) {
+                Text(
+                    text = explanation.category,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                )
+            }
+
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = explanation.title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                val plain = explanation.plainLabel
+                if (!plain.isNullOrBlank() && plain != explanation.title) {
+                    Text(
+                        text = plain,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 2.dp)
+                    )
+                }
+            }
+
+            if (explanation.summary.isNotBlank() && explanation.summary != explanation.plainLabel) {
+                Text(
+                    text = explanation.summary,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            Text(
+                text = explanation.detail,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                lineHeight = 22.sp
+            )
+
+            explanation.tip?.let { tip ->
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "易混提醒",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = tip,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            lineHeight = 19.sp
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AlmanacReadingGuideSheet(
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 22.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text(
+                text = "怎么看黄历",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            AlmanacExplainer.READING_GUIDE_STEPS.forEach { step ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(24.dp)
+                            .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = step.step.toString(),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(
+                            text = step.title,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = step.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            lineHeight = 20.sp
+                        )
+                    }
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = AlmanacExplainer.READING_GUIDE_NOTE,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    lineHeight = 19.sp,
+                    modifier = Modifier.padding(12.dp)
+                )
+            }
+        }
     }
 }
